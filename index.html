@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en-IE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuala U10 training library</title>
+<meta name="claude:search" content="Training app for Cuala GAA U10 boys coaching. Phones show session plans and drill pages with an animated station diagram, a one-pager and a full breakdown. Tablets and computers can also build new drills and sessions. Other names: training library, session planner, drill builder, GAA coaching.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Plan: warm paper with pitch green, Cuala blue and gold. Condensed display face over a humanist body.
+   Phone first: bottom tabs. Tablets and computers: top nav and the builder. Single light theme. */
+:root{
+  --bg:#F4F2EC; --card:#FFFFFF; --ink:#18231F; --muted:#56655F;
+  --pitch:#2F7A4E; --pitch-soft:#E2EEE5; --blue:#1D4E89; --gold:#D39A12;
+  --line:#DCD7CA; --warn-bg:#FBF1DC; --danger:#9A3B2E;
+  --r:14px;
+  --display:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;
+  --body:'Figtree',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--body);-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--display);line-height:1.05;margin:0 0 8px;text-wrap:balance;font-weight:700}
+h1{font-size:clamp(32px,5vw,46px)} h2{font-size:26px} h3{font-size:21px}
+p{margin:0 0 10px}
+ul,ol{margin:0 0 10px;padding-left:22px} li{margin:4px 0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+.top{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font:700 21px/1 var(--display);letter-spacing:.04em;text-transform:uppercase}
+.brand span{color:var(--gold)}
+.topnav{display:none;gap:6px}
+.topnav button{background:transparent;border:1px solid #3c4d46;color:#fff;border-radius:10px;padding:8px 14px;font:600 15px var(--body);cursor:pointer;min-height:44px}
+.topnav button[aria-current=page]{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+
+main{max-width:1120px;margin:0 auto;padding:18px 16px 110px}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#fff;border-top:1px solid var(--line);padding:8px}
+.tabbar button{background:none;border:0;border-radius:10px;min-height:52px;font:600 15px var(--body);color:var(--muted);cursor:pointer}
+.tabbar button[aria-current=page]{background:var(--pitch-soft);color:var(--pitch)}
+@media (min-width:760px){
+  .topnav{display:flex}
+  .tabbar{display:none}
+  main{padding-bottom:40px}
+}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:#fff;font:600 15px var(--body);cursor:pointer;color:var(--ink)}
+.btn.primary{background:var(--pitch);border-color:var(--pitch);color:#fff}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--danger);border-color:#e0b9b2}
+.btn[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn:disabled{opacity:.5}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+.meta{color:var(--muted);font-size:14px}
+.chip{display:inline-block;font:600 13px/1 var(--body);padding:6px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line);margin:3px 4px 3px 0;color:var(--ink)}
+.chip.on,.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+button.chip{cursor:pointer;min-height:36px}
+
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;background:#E7E3D8;border-radius:12px;padding:4px;margin:6px 0 16px}
+.seg button{background:transparent;border:0;border-radius:9px;padding:9px 14px;min-height:42px;font:600 15px var(--body);cursor:pointer;color:var(--muted)}
+.seg button[aria-selected=true]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+
+.cards{display:grid;gap:12px;grid-template-columns:1fr}
+@media (min-width:560px){.cards{grid-template-columns:1fr 1fr}}
+@media (min-width:960px){.cards{grid-template-columns:1fr 1fr 1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:block;width:100%}
+button.card{text-align:left;cursor:pointer;font:inherit;color:inherit}
+button.card:hover{border-color:var(--pitch)}
+.dtop{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:4px}
+.no{font:700 15px var(--display);color:var(--gold);letter-spacing:.04em;text-transform:uppercase}
+.dname{display:block;font:700 22px/1.1 var(--display);margin-bottom:6px}
+.dsum{display:block;color:var(--muted);font-size:15px;margin-bottom:8px}
+
+.field{margin-bottom:14px}
+label,.label{display:block;font:600 14px var(--body);margin-bottom:6px}
+input,select,textarea{width:100%;font-size:16px;padding:10px 12px;border:1px solid #c9c3b3;border-radius:10px;background:#fff;min-height:44px}
+textarea{min-height:92px;resize:vertical}
+.two{display:grid;gap:12px;grid-template-columns:1fr}
+@media (min-width:760px){.two{grid-template-columns:1fr 1fr}}
+.split{display:grid;gap:22px;grid-template-columns:1fr}
+@media (min-width:960px){.split{grid-template-columns:1.25fr 1fr;align-items:start}}
+.adder{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.adder select{flex:1 1 220px;width:auto}
+.adder input{width:100px}
+
+.warn{background:var(--warn-bg);border:1px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:14px}
+.warn ul{margin:6px 0 0}
+.err{color:var(--danger);font-size:14px}
+.ok{color:var(--pitch);font-size:14px}
+
+/* Diagram */
+.diagram{background:var(--pitch-soft);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin:10px 0}
+.diagram svg{display:block;width:100%;height:auto;transition:transform .2s ease;transform-origin:50% 50%}
+.pitch{fill:var(--pitch-soft);stroke:var(--pitch);stroke-width:2}
+.gridline{fill:none;stroke:var(--pitch);stroke-width:1.5;stroke-dasharray:4 4}
+.wall{fill:#8A9A93}
+.lbl{font:700 10px var(--body);fill:#fff;letter-spacing:.12em}
+.pl{stroke:#fff;stroke-width:1.5}
+.pl.blue{fill:var(--blue)}
+.pl.gold{fill:var(--gold)}
+.ball{fill:#fff;stroke:var(--ink);stroke-width:1.5}
+.cone{fill:#E8631A}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:14px;color:var(--muted);margin:6px 0 4px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.k{display:inline-block;width:12px;height:12px;border-radius:50%}
+.k.blue{background:var(--blue)} .k.gold{background:var(--gold)} .k.ball{background:#fff;border:1.5px solid var(--ink)}
+.zoombar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+
+/* Drill detail */
+.detail-head{margin-bottom:12px}
+.stack{display:grid;gap:16px}
+.section{margin-top:14px}
+.section h3{font-size:19px;margin-bottom:6px}
+
+/* Session timeline */
+.trow{display:grid;gap:12px;grid-template-columns:76px 1fr}
+.time{font-family:var(--display);text-align:left}
+.time strong{display:block;font-size:30px;line-height:1;color:var(--pitch)}
+.time span{font-size:13px;color:var(--muted)}
+.brow{display:grid;gap:8px;grid-template-columns:auto 1fr;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;list-style:none;margin-bottom:8px}
+.brow .btns{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.brow .btns button{min-height:38px;padding:6px 12px;font-size:14px}
+.minutes{font:700 18px var(--display);color:var(--pitch);min-width:58px}
+.preview-line{display:grid;grid-template-columns:70px 1fr;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.preview-line b{font-family:var(--display);font-size:18px;color:var(--pitch)}
+
+.transfer textarea{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;min-height:110px}
+
+/* Drill library hero */
+.hero{background:linear-gradient(135deg,var(--pitch) 0%,var(--blue) 100%);color:#fff;border-radius:18px;padding:22px;margin-bottom:18px;display:grid;gap:18px;position:relative;overflow:hidden}
+.hero::after{content:'';position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;border:2px solid rgba(255,255,255,.15)}
+@media (min-width:760px){.hero{grid-template-columns:1.4fr 1fr;align-items:end;padding:32px}}
+.hero h1{color:#fff;font-size:clamp(40px,6vw,64px);margin:0}
+.hero p{color:#E8F1EC;margin:6px 0 0;max-width:46ch}
+.eyebrow{font:700 14px/1 var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin:0 0 8px!important}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;position:relative;z-index:1}
+.stats div{background:rgba(255,255,255,.14);border-radius:12px;padding:12px;text-align:center}
+.stats strong{display:block;font:700 34px/1 var(--display);color:#fff}
+.stats span{font-size:13px;color:#E8F1EC}
+button.card{transition:transform .15s ease,box-shadow .15s ease}
+button.card:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(24,35,31,.12)}
+
+/* Phones: builder is for tablets and computers */
+.phone-note{display:none}
+@media (max-width:699px){
+  .build-wrap{display:none}
+  .phone-note{display:block}
+}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">Cuala <span>U10</span> Training</div>
+  <nav class="topnav" aria-label="Main">
+    <button type="button" data-act="nav" data-nav="drills">Drills</button>
+    <button type="button" data-act="nav" data-nav="sessions">Sessions</button>
+    <button type="button" data-act="nav" data-nav="build">Build</button>
+  </nav>
+</header>
+
+<main id="app" aria-live="polite"></main>
+
+<nav class="tabbar" aria-label="Main" style="grid-template-columns:1.5fr 1fr 1fr">
+  <button type="button" data-act="nav" data-nav="drills" style="font-weight:700">Drills</button>
+  <button type="button" data-act="nav" data-nav="sessions">Sessions</button>
+  <button type="button" data-act="nav" data-nav="build">Build</button>
+</nav>
+
+<script type="application/json" id="libdata">
+{
+"drills": [
+{"id":"50-50-diagonal-duel","no":null,"name":"50/50 Diagonal Duel","sport":"Football","duration":10,"players":"12 (two lines of 6)","space":"Two 15m start cones, two contest cones, 8 cones in total, size 4 football","tags":["Tackling","Catching","Movement","Football"],"diagram":"lines",
+"summary":"Two lines break diagonally for a loose ball. The winner carries it back through his own gate to score.",
+"onePager":["Two lines of 6 break diagonally from their start cone towards their contest cone.","The coach throws the ball in from the middle of the 15m start line.","Both boys challenge for it. The winner turns and carries it back through his gate to his start cone.","Each clean carry scores 1 point for the group. First group to 5 points wins the block."],
+"breakdown":{"setup":["Place two start cones 15m apart, and a contest cone 15m from each start cone, one per group.","Set a gate of two cones about 1.5m apart beside each start cone, about 2.5m in towards the zone.","Use 8 cones (2 start, 2 contest, 4 gate) and one size 4 football."],"how":["Both boys challenge for the ball thrown into the zone.","The winner carries the ball through his own gate and back to his start cone under control.","The beaten boy chases him all the way to the cone.","Reset and go again after each block."],"coaching":["Fielding: High Catch and Crouch Lift.","Tackling: Frontal and Near Hand."],"progressions":["Building: the coach rolls the ball along the ground, with the gate set wider (2m).","Standard: a genuine 50/50 thrown into the zone, full pace from both cones.","Stretch: the coach delays the throw so runners hold their line and wait for the drop.","Advanced (A's only): one extra challenger stands 5m in front of each gate. The winner must beat him too."],"notes":["Gate position and size are assumptions. Adjust on the day.","Duration: 8 to 10 minutes, 15 to 20 seconds per rep."]},
+"source":"Project drill card, updated 8 Oct 2026."},
+
+{"id":"double-gate-duel","no":null,"name":"Double Gate Duel","sport":"Football","duration":10,"players":"12 (two lines of 6)","space":"Two start cones, two contest cones and 8 gate cones, size 4 football","tags":["Tackling","Catching","Movement","Football"],"diagram":"lines",
+"summary":"The 50/50 duel with a harder finish: the winner must carry the ball through two gates to score.",
+"onePager":["Same start as the 50/50 Diagonal Duel. Two lines of 6 break diagonally for a throw-in.","The winner carries the ball through both of his own gates on the way back.","Only a clean run through both gates scores a point.","First group to 5 points wins the block."],
+"breakdown":{"setup":["Start cones 15m apart, contest cones 15m from each start cone.","Two gates per group, each a pair of cones about 1.5m apart.","Use 12 cones in total (2 start, 2 contest, 8 gate) and one size 4 football."],"how":["Both boys challenge for the ball thrown in.","The winner carries it through gate one, then gate two, then back to his cone.","A point is scored only after both gates are cleared under control."],"coaching":["Keep the ball close and look up for the next gate.","Approach the gates at full pace and keep control."],"progressions":["Building: one gate, set wide (2m).","Standard: two gates, about 1.5m wide, full pace both ways.","Stretch: narrow the gates to 1m. The beaten boy chases and challenges all the way to Gate 2."],"notes":["Duration: 8 to 10 minutes, 15 to 20 seconds per rep."]},
+"source":"Project drill card, 11 Sep 2026. Variant of the 50/50 Diagonal Duel."},
+
+{"id":"hurling-gate-striking","no":null,"name":"Gate Striking","sport":"Hurling","duration":12,"players":"Groups of 4","space":"Cones or poles, sliotars, hurleys","tags":["Striking","Ball Control","Hurling"],"diagram":"pairs",
+"summary":"Groups of 4 strike through a gate, building a clean strike, a short grip and a good first touch.",
+"onePager":["Two pairs face each other in straight lines, 15m apart.","A gate of two cones or poles sits between the lines.","Strike the ball through the gate, and retrieve quickly when a ball is mis-controlled.","Build to a 25m strike with a longer return to the ball."],
+"breakdown":{"setup":["Groups of 4, in 2 pairs facing each other 15m apart.","Place a gate of two cones or poles between the lines.","Use sliotars and hurleys."],"how":["Strike the ball out of hand to the ground opposite, control it and return to the ground.","Move on to striking to hand.","The player behind retrieves a mis-controlled ball quickly.","Extend to 25m: strike to the ground, move to the ball, strike back, then back-pedal to your cone."],"coaching":["Short stick, elbows tight, use the wrists.","Stay on the toes.","Hurl always up and ready to use.","Ball in hand, first touch."],"progressions":["More able players: spend time on the weaker side and narrow the gates.","Extend to 25m for a longer strike."],"notes":["Source: 2016 Boys Hurling session, 6 Oct, Glenamuck (12 minutes)."]},
+"source":"2016 Boys Hurling, October sessions, 6 Oct, Glenamuck."},
+
+{"id":"hurling-winning-ball","no":null,"name":"Winning Ball","sport":"Hurling","duration":12,"players":"16 (4 teams of 4)","space":"15m square, one ball per square","tags":["Contact & Breaking Ball","Hurling","Ball Control"],"diagram":"circle",
+"summary":"Four teams of four take turns to win the ball in a square, then hand-pass it back to their team.",
+"onePager":["Four teams of four stand around a 15m square, numbered 1 to 4.","Call a number. One player from each team enters the square to win the ball.","The winner is tackled by the others and hand-passes it back to his team.","Keep score per team, and keep everyone else on the outside encouraging."],
+"breakdown":{"setup":["Four teams of four around one 15m square.","Give each player a number from 1 to 4 within their team.","Place one ball in the middle. Add more squares as numbers require."],"how":["Call a number. One player from each team enters the square.","Fight for the ball for up to 60 seconds.","The round ends if the ball leaves the square.","Hand-pass the ball back to your team to score."],"coaching":["Win the ball, look up and move."],"progressions":[],"notes":["The plan does not say how points are scored. It says only 'keep score per team'. Confirm the scoring before use."]},
+"source":"2016 Boys Hurling, October sessions, 6 Oct, Glenamuck (12 minutes)."},
+
+{"id":"hurling-3v2-attack-defend","no":null,"name":"3v2 Attack & Defend","sport":"Hurling","duration":14,"players":"Attackers and defenders from each side","space":"Gate with a goalkeeper coach, feed from 25m, two or more balls","tags":["Ball Control","Movement","Hurling"],"diagram":"games",
+"summary":"Attackers and defenders go for a ball played in from 25m, then score by hand-passing through the gate.",
+"onePager":["Coach 2 plays a ball in from 25m, slowly.","Three attackers and two defenders from each side go to win it.","Attackers must complete one pass before scoring through the gate on coach 1.","Swap attackers and defenders halfway through."],
+"breakdown":{"setup":["A gate with coach 1 acting as goalkeeper.","Coach 2 stands 25m out.","Each play lasts 60 seconds."],"how":["Coach 2 plays the ball in slowly.","Defenders play the ball back to coach 2.","Attackers score on coach 1 by hand-passing through the gate.","Attackers complete one pass, stick or hand, before scoring."],"coaching":["Attackers: split up smartly so you don't all go for the same ball.","Defenders: one attacks the player with the ball, the other covers the spare player.","Hooking and blocking are encouraged."],"progressions":[],"notes":["The plan text says '3 defenders and 2 attackers'. The title and coaching points suggest 3 attackers v 2 defenders. Built as 3v2 attack."]},
+"source":"2016 Boys Hurling, October sessions, 6 Oct, Glenamuck (14 minutes)."},
+
+{"id":"hurling-handpass-to-full-rules","no":null,"name":"Handpass to Full Rules","sport":"Hurling","duration":14,"players":"Full squad","space":"Smaller pitch, then extended pitch, coaches in goal","tags":["Handpassing","Games","Movement","Hurling"],"diagram":"games",
+"summary":"A conditioned game in two 7-minute stages: hand pass first, then full rules on a bigger pitch.",
+"onePager":["Stage 1, 7 minutes: hand pass only on a smaller pitch.","Stage 2, 7 minutes: extend the pitch and play full rules.","Focus on the ruck, getting the ball up, steps and moving forward.","Coaches in goal encourage everyone to take part."],
+"breakdown":{"setup":["Start on a smaller pitch.","Extend the pitch for stage 2.","Coaches act as goalkeepers."],"how":["Stage 1: hand pass, use steps, and move forward.","Stage 2: short stick, including long strikes. Focus on block and hook.","Pause the game and reset players on what is going well and what to improve."],"coaching":["Encourage the tackle.","Encourage 4 steps and away.","Encourage moving forward."],"progressions":[],"notes":["Team numbers and pitch sizes are not in the plan."]},
+"source":"2016 Boys Hurling, October sessions, 6 Oct, Glenamuck (14 minutes)."},
+
+{"id":"hurling-through-the-poles","no":29,"name":"Through the Poles","sport":"Hurling","duration":11,"players":"12 boys (3 at each end of each gate)","space":"2 gates of poles, 4m apart, 10m between ends, sliotars, hurleys","tags":["Striking","Running","Hurling"],"diagram":"poles",
+"summary":"Strike through a pair of poles to a partner, who moves in, lifts the ball and strikes it back.",
+"onePager":["Strike the ball through the poles to the boys at the other end.","The receiver moves towards the ball, lifts it and strikes it back.","Hand high and hand low on the hurley for a stable grip.","Progression: receive and lift on the move."],
+"breakdown":{"setup":["2 gates, each a pair of poles, 4m apart.","Boys stand 10m apart, either side of the poles.","3 boys at each end, 12 in total."],"how":["Boy 1 strikes the ball through the poles and follows through.","The boy at the other end moves towards the ball, lifts it and strikes it back.","Add a third set of poles when space and numbers allow."],"coaching":["Hand high and hand low on the hurley: a stable grip.","Hit short handed.","Hit on both sides.","Move towards the ball, lift it, follow through."],"progressions":["The receiving boy lifts the ball on the move, then strikes it back."],"notes":["Pole spacing within a gate (about 1.5m) and the striker joining the back of the line are assumptions to confirm."]},
+"source":"Project drill card, 20 Oct 2026. Updated with the on-the-move progression."},
+
+{"id":"hurling-circle-lift-and-pass","no":30,"name":"Circle Lift & Pass","sport":"Hurling","duration":11,"players":"8 to 14 boys","space":"Circle 10m across, one cone per boy, sliotars, hurleys","tags":["Contact & Breaking Ball","Blocking","Roll Lift","Hurling"],"diagram":"circle",
+"summary":"Boys in a numbered circle compete for the ball when their number is called, then lift and pass it back.",
+"onePager":["Boys stand on cones in a circle 10m across, numbered 1 to 4 round the circle.","The coach throws the ball in and calls a number.","Those boys go in, compete for the ball, lift it and hand-pass it back to a coach."],
+"breakdown":{"setup":["8 to 14 boys, one on each cone.","Circle 10m across.","Number the boys 1, 2, 3, 4 all the way round."],"how":["A coach throws the ball in and calls a number.","Boys with that number go in and compete for the ball.","The winner lifts the ball and hand-passes it back to a coach."],"coaching":["Step over the ball in a crouching position when challenging.","Block your opponent: it gives you time and space to lift the ball.","Lift it, then hand-pass back to a coach."],"progressions":[],"notes":["Duration 10 to 12 minutes."]},
+"source":"Project drill card, 20 Oct 2026 (Session 2 of the two hurling drills)."},
+
+{"id":"football-block-down","no":27,"name":"Block Down · Advanced","sport":"Football","duration":11,"players":"12 (groups of 3, then pairs)","space":"Cones, goal, size 4 footballs","tags":["Blocking","Tackling","Football"],"diagram":"pairs",
+"summary":"Block the kick in groups of 3, then solo and shoot while a defender shadows and blocks.",
+"onePager":["Stage 1: the blocker kneels beside the kicker's foot and blocks a gentle kick.","Stage 2: an attacker solos toward goal while a defender shadows from the side.","At the shooting cone the attacker shoots and the defender blocks.","Each block scores 5 points."],
+"breakdown":{"setup":["Groups of 3: kicker, blocker, and a third player about 2m from the kicker.","Pairs for stage 2, with a shooting cone and goal."],"how":["The kicker drops the ball and kicks gently towards the third player.","The blocker steps in, spreads the hands, blocks and wins the ball.","Rotate roles every 5 kicks.","Stage 2: swap roles after a set number of attempts."],"coaching":["Eyes on the ball.","Approach from the side and stay close.","Hands spread out, ready to reach.","Superman movement: time it a second before the kick."],"progressions":["Building: the blocker kneels and the kick is soft.","Standard: the blocker starts standing and approaches from the side. Stage 2 as 1v1.","Stretch: the kicker chooses when to kick, so the blocker times the block.","Flick tackle: the blocker flicks the ball away just before the kick.","Two defenders: stage 2 in groups of 3."],"notes":["Stage 2 distances and scoring are suggestions, not from the source."]},
+"source":"Charlestown GAA U8/U10 drills; GAA Learning 'Block Down'; GAA Football Skill Cards."},
+
+{"id":"football-block-down-basic","no":28,"name":"Block Down · Basic","sport":"Football","duration":11,"players":"12 (groups of 3)","space":"Size 4 footballs, no cones needed","tags":["Blocking","Tackling","Football"],"diagram":"pairs",
+"summary":"Learn the block from a kneeling start, then make the full block from standing.",
+"onePager":["Stage 1: the blocker kneels beside the kicker's foot and blocks a gentle kick.","Stage 2: the blocker starts standing, steps in a second before the kick and makes a full block.","Each block scores 5 points."],
+"breakdown":{"setup":["Groups of 3: kicker, blocker and a third player about 2m from the kicker.","No cones needed."],"how":["Stage 1: the kicker drops the ball and kicks gently towards the third player. The blocker steps in, spreads the hands and blocks.","Stage 2: the blocker starts standing, about 3m to the side. A second before the kick, the blocker steps in for a full block.","Rotate roles after every go."],"coaching":["Eyes on the ball.","Approach from the side and stay close.","Hands spread out, ready to reach.","Superman movement: time it a second before the kick."],"progressions":["Building: the blocker starts close and the kick is soft.","Standard: the blocker starts about 3m away and makes a full block.","Stretch: the kicker chooses when to kick, so the blocker times the block."],"notes":["Stage 2, progressions and scoring are suggestions."]},
+"source":"Stage 1 adapted from Charlestown GAA U8/U10 drills. Cues from GAA Football Skill Cards."},
+
+{"id":"soloing-bulldog","no":31,"name":"Soloing Bulldog","sport":"Football","duration":15,"players":"Any number, every boy has a football","space":"Area 20m × 15m, 4 cones, bibs, footballs, whistle","tags":["Soloing","Fun","Movement","Football"],"diagram":"games",
+"summary":"Boys solo from the start line to the finish line while bulldogs go for the ball. A fun game for soloing and control.",
+"onePager":["Every boy has a football and lines up on the start line.","On the whistle, boys solo to the finish line.","Bulldogs in the middle try to intercept or knock the ball away.","Boys who reach the finish line stay in the game."],
+"breakdown":{"setup":["Area 20m × 15m with a start line and a finish line.","1 or 2 bulldogs in the middle, in bibs.","4 cones, footballs and a whistle."],"how":["Boys solo from the start line to the finish line on the whistle.","Bulldogs go for the ball by intercepting it or knocking it away. Hands on the ball only.","A boy who loses his ball becomes a bulldog for the next round."],"coaching":["Head up: look for space and the bulldogs.","Solo with control: one hand, ball close.","Change direction: dodge the bulldogs and find space.","Go: accelerate into space when a gap opens.","Protect possession: use your body to keep the ball away."],"progressions":[],"notes":["Cue words: HEAD UP, SOLO, CHANGE, GO, PROTECT."]},
+"source":"Gaelic Football Coaching 'Soloing Bulldog' infographic, added 3 Nov 2026. Duration 15 minutes."},
+
+{"id":"grid-block","no":32,"name":"Grid Block","sport":"Football","duration":null,"players":"8 (4v4)","space":"20m × 20m grid in 4 quarters, cones, footballs, bibs in 2 colours","tags":["Blocking","Kicking","Football"],"diagram":"quarters",
+"summary":"Two teams share a grid split into four quarters. Safe passes score, and blocks score more.",
+"onePager":["One boy from each team stands in every quarter.","Blue kick-pass the ball from quarter to quarter.","Gold step in from the side and block at the foot.","A safe pass scores 1 point. A block scores 5 points.","Swap roles after a set time."],
+"breakdown":{"setup":["Mark a 20m × 20m grid and split it into 4 quarters.","Place one boy from each team in every quarter (4v4).","For more boys, use a second grid, or 6v6 on a larger grid."],"how":["Blue kick-pass the ball from quarter to quarter.","The gold boy in the kicker's quarter steps in from the side to block.","A safe pass scores 1 point. A block scores 5 points.","Swap roles after a set time."],"coaching":["Stand close to your opponent and approach from the side.","Reach forward with your hands close together.","Keep your eyes on the ball.","Block at the foot, then move to win the ball."],"progressions":[],"notes":["Grid size, scoring and duration are assumptions from the source. Confirm before use."]},
+"source":"Based on GAA learning 'Football Block Down' and Crosserlough GAA 'Contesting Possession Block Down'."},
+
+{"id":"hall-wall-striking","no":33,"name":"Wall Striking","sport":"Hurling","duration":10,"players":"Up to 24 boys","space":"Hall wall, hurleys, sliotars","tags":["Striking","Ball Control","Hurling","Hall"],"diagram":"wall","summary":"Strike the ball short handed against the wall, then control the rebound.","onePager":["Boys spread out along the wall, each with a ball and a hurley.","Strike short handed against the wall.","Step towards the rebound, control it, then strike again.","Strike on both sides."],"breakdown":{"setup":["Boys spread out along the wall, each with a ball and a hurley."],"how":["Strike the ball short handed against the wall.","Step towards the rebound and control it, then strike again."],"coaching":["Short handed, for control.","Hand high and hand low on the hurley for a stable grip.","Strike on both sides."],"progressions":[],"notes":[]},"source":"Hall drills, 12 Nov 2026."},
+{"id":"hall-two-ball-throw","no":34,"name":"Two-Ball Throw","sport":"Hurling","duration":10,"players":"Up to 24 boys, pairs","space":"Hall wall, 2 balls per pair","tags":["Ball Control","Catching","Hurling","Hall"],"diagram":"pairs","summary":"Pairs throw two balls between them and keep both moving.","onePager":["Pairs face each other with 2 balls, up to 12 pairs.","Throw the balls between you and keep both moving."],"breakdown":{"setup":["Pairs face each other with 2 balls."],"how":["Throw the balls between you and keep both moving."],"coaching":["Eyes on the ball.","Soft hands.","Keep both balls moving."],"progressions":[],"notes":[]},"source":"Hall drills, 12 Nov 2026."},
+{"id":"hall-one-hand-high-hurl","no":35,"name":"One-Hand High Hurl","sport":"Hurling","duration":10,"players":"Up to 24 boys","space":"Hall wall, hurleys, sliotars","tags":["Striking","Ball Control","Hurling","Hall"],"diagram":"wall","summary":"Strike one handed, hand high up the hurley, and control the rebound.","onePager":["Hold the hurley one handed, hand high up.","Strike against the wall and step towards the rebound.","Control the rebound and strike again."],"breakdown":{"setup":["Boys spread out along the wall."],"how":["Hold the hurley one handed, hand high up.","Strike against the wall, step towards the rebound, control it and strike again."],"coaching":["One hand high up the hurley for stability and a consistent strike.","Strike on both sides."],"progressions":[],"notes":[]},"source":"Hall drills, 12 Nov 2026."},
+{"id":"hall-bread-basket-pass","no":36,"name":"Bread Basket Pass","sport":"Football","duration":10,"players":"Up to 24 boys, 4 lines","space":"Hall, footballs","tags":["Handpassing","Ball Control","Football","Hall"],"diagram":"lines","summary":"Take 4 steps, solo or bounce, then hand pass into the chest of a partner.","onePager":["4 lines, with boys at each end.","Take 4 steps and 1 solo or bounce, then hand pass into the chest of the boy at the other end.","The receiver attacks the ball and does the same."],"breakdown":{"setup":["4 lines, 2 to 3 boys at each end."],"how":["After passing, jog to the back of the line at the other end."],"coaching":["Put it in the bread basket.","Attack the ball.","4 steps, 1 solo or bounce, then pass."],"progressions":[],"notes":["2 boys per end suits 16. 3 per end suits 24."]},"source":"Hall drills, 12 Nov 2026."},
+{"id":"hall-wall-high-catch","no":37,"name":"Wall High Catch","sport":"Football","duration":10,"players":"Up to 24 boys","space":"Hall wall, footballs","tags":["Kicking","Catching","Football","Hall"],"diagram":"wallhigh","summary":"Kick the ball high against the wall, attack it and take a high catch.","onePager":["Boys spread out along the wall, each with a football.","Kick the ball high against the wall, attack it and take a high catch."],"breakdown":{"setup":["Boys spread out along the wall, each with a football."],"how":["Kick the ball high against the wall, attack it and take a high catch."],"coaching":["Kick it high against the wall.","Attack the ball.","Catch at the highest point."],"progressions":[],"notes":[]},"source":"Hall drills, 12 Nov 2026."},
+{"id":"hall-4v4-handpass","no":38,"name":"4v4 Handpass Game","sport":"Football","duration":10,"players":"Up to 24 boys","space":"Hall, footballs, bibs in 2 colours","tags":["Handpassing","Games","Movement","Football","Hall"],"diagram":"games","summary":"Three games of 4v4 with hand passing only. Pass, move and find space.","onePager":["3 games of 4v4, hand passing only.","Pass and move to find space.","A team scores a point for 10 passes."],"breakdown":{"setup":["3 games of 4v4."],"how":["Hand pass only.","A team scores a point for 10 passes."],"coaching":["Pass and move.","Find space.","Call for the ball."],"progressions":[],"notes":[]},"source":"Hall drills, 12 Nov 2026."},
+
+{"id":"academy-solo-pop-cover","no":23,"name":"Solo, Pop & Cover","sport":"Football","duration":null,"players":"Set by coach","space":"Set by coach","tags":["Soloing","Football"],"diagram":"games","summary":"Details not yet in the project docs. Add them from Build.","onePager":["Details not yet in the project docs."],"breakdown":{"setup":[],"how":[],"coaching":[],"progressions":[],"notes":["Named in the library index as #23. Full details are not in the project."]},"source":"Training library index."},
+{"id":"u10-channel-break","no":24,"name":"Channel Break","sport":"Football","duration":null,"players":"Set by coach","space":"Set by coach","tags":["Movement","Football"],"diagram":"lines","summary":"Details not yet in the project docs. Add them from Build.","onePager":["Details not yet in the project docs."],"breakdown":{"setup":[],"how":[],"coaching":[],"progressions":[],"notes":["Named in the library index as #24. Full details are not in the project."]},"source":"Training library index."},
+{"id":"u10-corner-ball-race","no":25,"name":"Corner Ball Race","sport":"Football","duration":null,"players":"Set by coach","space":"Set by coach","tags":["Movement","Games"],"diagram":"games","summary":"Details not yet in the project docs. Add them from Build.","onePager":["Details not yet in the project docs."],"breakdown":{"setup":[],"how":[],"coaching":[],"progressions":[],"notes":["Named in the library index as #25. Full details are not in the project."]},"source":"Training library index."},
+{"id":"u10-two-point-tackle-game","no":26,"name":"Two-Point Tackle Game","sport":"Football","duration":null,"players":"Set by coach","space":"Set by coach","tags":["Tackling","Games","Football"],"diagram":"games","summary":"Details not yet in the project docs. Add them from Build.","onePager":["Details not yet in the project docs."],"breakdown":{"setup":[],"how":[],"coaching":[],"progressions":[],"notes":["Named in the library index as #26. Full details are not in the project."]},"source":"Training library index."}
+],
+"sessions": [
+{"id":"glenamuck-6-oct-2016","name":"Glenamuck Hurling · 6 Oct","age":"U10 · 2016 Boys","space":"Glenamuck, pitch","blocks":[{"drill":"hurling-gate-striking","min":12},{"drill":"hurling-winning-ball","min":12},{"drill":"hurling-3v2-attack-defend","min":14},{"drill":"hurling-handpass-to-full-rules","min":14}],"notes":["Warm-up: 6 minutes. Plyometrics (hops, squats, pogos) and stretches, in pods.","Wrap-up: 4 minutes. All in, collect cones, review what went well.","Coaches: Neil R, Eanna M, James B, Dave C, John Mac, Conor McD, Damian K, John L.","Session emphasis: a clean strike with a short grip, winning the ball, look up and move."]}
+]
+}
+</script>
+<script>
+/* ---------- Seed content (from the Training Sessions project) ---------- */
+
+const SKILLS = ['Ball Control','Blocking','Catching','Contact & Breaking Ball','Fun','Football','Games','Handpassing','Hall','Hurling','Kicking','Movement','Roll Lift','Running','Soloing','Striking','Tackling'];
+const DIAGRAMS = [
+  ['wall','Wall, strike and rebound'],
+  ['wallhigh','Wall, high kick and catch'],
+  ['pairs','Pairs facing each other'],
+  ['lines','Lines, pass to the far end'],
+  ['quarters','Grid in quarters (4v4)'],
+  ['games','Small-sided game (4v4)'],
+  ['circle','Circle'],
+  ['poles','Through the poles']
+];
+
+function hallDrill(no, id, name, sport, tags, diagram, summary, onePager, setup, coaching){
+  return {id, no, name, sport, duration:10, players:'Up to 24 boys',
+    space: sport==='Hurling' ? 'Hall wall, hurleys, sliotars' : 'Hall wall, footballs',
+    tags: tags.concat(['Hall']), diagram, summary, onePager,
+    breakdown:{ setup, how:[], coaching, progressions:[], notes:[] }};
+}
+
+const SEED_DRILLS = [
+  {
+    id:'grid-block', no:32, name:'Grid Block', sport:'Football', duration:null, players:'8 (4v4)',
+    space:'20m × 20m grid in 4 quarters, cones, footballs, bibs in 2 colours',
+    tags:['Blocking','Kicking','Football'], diagram:'quarters',
+    summary:'Two teams share a grid split into four quarters. Safe passes score, and blocks score more.',
+    onePager:[
+      'One boy from each team stands in every quarter.',
+      'Blue kick-pass the ball from quarter to quarter.',
+      'Gold step in from the side and block at the foot.',
+      'A safe pass scores 1 point. A block scores 5 points.',
+      'Swap roles after a set time.'
+    ],
+    breakdown:{
+      setup:[
+        'Mark a 20m × 20m grid and split it into 4 quarters.',
+        'Place one boy from each team in every quarter (4v4).',
+        'For more boys, use a second grid, or 6v6 on a larger grid.'
+      ],
+      how:[
+        'Blue kick-pass the ball from quarter to quarter.',
+        'The gold boy in the kicker’s quarter steps in from the side to block.',
+        'A safe pass scores 1 point. A block scores 5 points.',
+        'Swap roles after a set time.'
+      ],
+      coaching:[
+        'Stand close to your opponent and approach from the side.',
+        'Reach forward with your hands close together.',
+        'Keep your eyes on the ball.',
+        'Block at the foot, then move to win the ball.'
+      ],
+      progressions:[],
+      notes:['Grid size, scoring and duration are assumptions from the source. Confirm before use.']
+    },
+    source:'Based on GAA learning “Football Block Down” and Crosserlough GAA “Contesting Possession Block Down”.'
+  },
+  hallDrill(33,'hall-wall-striking','Wall Striking','Hurling',['Striking','Ball Control'],'wall',
+    'Strike the ball short handed against the wall, then control the rebound.',
+    ['Boys spread out along the wall, each with a ball and a hurley.','Strike short handed against the wall.','Step towards the rebound, control it, then strike again.','Strike on both sides.'],
+    ['Boys spread out along the wall, each with a ball and a hurley.','Strike the ball short handed against the wall.','Step towards the rebound and control it, then strike again.'],
+    ['Short handed, for control.','Hand high and hand low on the hurley for a stable grip.','Strike on both sides.']),
+  hallDrill(34,'hall-two-ball-throw','Two-Ball Throw','Hurling',['Ball Control','Catching'],'pairs',
+    'Pairs throw two balls between them and keep both moving.',
+    ['Pairs face each other with 2 balls, up to 12 pairs.','Throw the balls between you and keep both moving.'],
+    ['Pairs face each other with 2 balls, up to 12 pairs.','Throw the balls between you and keep both moving.'],
+    ['Eyes on the ball.','Soft hands.','Keep both balls moving.']),
+  hallDrill(35,'hall-one-hand-high-hurl','One-Hand High Hurl','Hurling',['Striking','Ball Control'],'wall',
+    'Strike one handed, hand high up the hurley, and control the rebound.',
+    ['Hold the hurley one handed, hand high up.','Strike against the wall and step towards the rebound.','Control the rebound and strike again.'],
+    ['Boys spread out along the wall.','Hold the hurley one handed, hand high up.','Strike against the wall, step towards the rebound, control it and strike again.'],
+    ['One hand high up the hurley for stability and a consistent strike.','Strike on both sides.']),
+  hallDrill(36,'hall-bread-basket-pass','Bread Basket Pass','Football',['Handpassing','Ball Control'],'lines',
+    'Take 4 steps, solo or bounce, then hand pass into the chest of a partner.',
+    ['4 lines, with boys at each end.','Take 4 steps and 1 solo or bounce, then hand pass into the chest of the boy at the other end.','The receiver attacks the ball and does the same.'],
+    ['4 lines, 2 to 3 boys at each end.','After passing, jog to the back of the line at the other end.'],
+    ['Put it in the bread basket.','Attack the ball.','4 steps, 1 solo or bounce, then pass.']),
+  hallDrill(37,'hall-wall-high-catch','Wall High Catch','Football',['Kicking','Catching'],'wallhigh',
+    'Kick the ball high against the wall, attack it and take a high catch.',
+    ['Boys spread out along the wall, each with a football.','Kick the ball high against the wall.','Attack the ball and take a high catch.'],
+    ['Boys spread out along the wall, each with a football.','Kick the ball high against the wall, attack it and take a high catch.'],
+    ['Kick it high against the wall.','Attack the ball.','Catch at the highest point.']),
+  hallDrill(38,'hall-4v4-handpass','4v4 Handpass Game','Football',['Handpassing','Games','Movement'],'games',
+    'Three games of 4v4 with hand passing only. Pass, move and find space.',
+    ['3 games of 4v4, hand passing only.','Pass and move to find space.','A team scores a point for 10 passes.'],
+    ['3 games of 4v4, hand passing only.','A team scores a point for 10 passes.'],
+    ['Pass and move.','Find space.','Call for the ball.'])
+];
+
+const SEED_SESSIONS = [
+  {
+    id:'hall-session', name:'Hall Session · Hurling & Football', age:'U10', space:'Enclosed hall, up to 24 boys',
+    blocks:[
+      {drill:'hall-wall-striking', min:10},
+      {drill:'hall-two-ball-throw', min:10},
+      {drill:'hall-one-hand-high-hurl', min:10},
+      {drill:'hall-bread-basket-pass', min:10},
+      {drill:'hall-wall-high-catch', min:10},
+      {drill:'hall-4v4-handpass', min:10}
+    ],
+    notes:[
+      'Kit: hurleys, sliotars, footballs, bibs in 2 colours, cones, whistle.',
+      'Work in two groups and swap over, as the wall suits about 12 boys at a time.',
+      'Bread Basket Pass: 2 boys per end suits 16, 3 per end suits 24.'
+    ]
+  }
+];
+
+/* ---------- Storage (this browser only) ---------- */
+
+const KEY = 'cuala-u10-training-v1';
+let store = {drills:[], sessions:[]};
+let storageOK = true;
+try { store = Object.assign(store, JSON.parse(localStorage.getItem(KEY)) || {}); }
+catch(e){ storageOK = false; }
+function saveStore(){
+  try { localStorage.setItem(KEY, JSON.stringify(store)); return true; }
+  catch(e){ storageOK = false; return false; }
+}
+function byId(list){ const m = new Map(); list.forEach(x => m.set(x.id, x)); return [...m.values()]; }
+let EXTRA_DRILLS = [], EXTRA_SESSIONS = [];
+const allDrills = () => byId([...SEED_DRILLS, ...EXTRA_DRILLS, ...store.drills]);
+const allSessions = () => byId([...SEED_SESSIONS, ...EXTRA_SESSIONS, ...store.sessions]);
+const drillById = id => allDrills().find(d => d.id === id);
+
+/* ---------- Helpers ---------- */
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ensureStop = s => { s = String(s ?? '').trim(); return !s ? '' : /[.!?]$/.test(s) ? s : s + '.'; };
+const lines = v => String(v ?? '').split('\n').map(x => x.trim()).filter(Boolean).map(ensureStop);
+const NEG = /\b(don['’]t|do not|never|avoid|stop|wrong|bad|fail|can['’]t|cannot|won['’]t|shouldn['’]t|lose|miss)\b/i;
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'drill';
+const durText = d => d.duration ? d.duration + ' min' : 'Duration set by coach';
+const totalMin = s => s.blocks.reduce((t, b) => t + (+b.min || 0), 0);
+
+/* ---------- Animated station diagram ---------- */
+
+const LEG = 1000, PAUSE = 500;
+let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let zoom = 1;
+
+function pingpong(arr){ return arr.concat(arr.slice(0, -1).reverse()); }
+
+function diagram(type){
+  const pl = (x, y, c) => `<circle class="pl ${c}" cx="${x}" cy="${y}" r="7"/>`;
+  const ball = (route, off = 0) => {
+    const r = pingpong(route);
+    return `<circle class="ball" r="4.5" cx="${r[0][0]}" cy="${r[0][1]}" data-route='${JSON.stringify(r)}' data-off="${off}"/>`;
+  };
+  let s = '', b = '';
+  switch(type){
+    case 'wall': case 'wallhigh': {
+      const top = type === 'wall' ? 30 : 36;
+      s += `<rect class="wall" x="6" y="6" width="308" height="14" rx="3"/><text class="lbl" x="160" y="17" text-anchor="middle">WALL</text>`;
+      for(let i = 0; i < 6; i++){ const x = 44 + i*46; s += pl(x,130,'blue'); b += ball([[x,130],[x,top]], i*230); }
+      break;
+    }
+    case 'pairs':
+      for(let r = 0; r < 4; r++){ const y = 36 + r*40; s += pl(70,y,'blue') + pl(250,y,'gold'); b += ball([[70,y],[250,y]], r*250); }
+      break;
+    case 'lines':
+      for(let r = 0; r < 4; r++){ const y = 34 + r*40; s += pl(44,y,'blue')+pl(44,y+12,'blue')+pl(276,y,'gold')+pl(276,y+12,'gold'); b += ball([[44,y],[276,y]], r*250); }
+      break;
+    case 'quarters': {
+      s += `<rect class="gridline" x="60" y="20" width="200" height="160"/><path class="gridline" d="M160 20V180M60 100H260"/>`;
+      const q = [[110,60],[210,60],[210,140],[110,140]];
+      q.forEach(c => s += pl(c[0], c[1], 'blue'));
+      s += pl(40,100,'gold') + pl(280,100,'gold');
+      b += `<circle class="ball" r="4.5" cx="110" cy="60" data-route='${JSON.stringify([...q, q[0]])}' data-off="0"/>`;
+      b += `<circle class="ball" r="4.5" cx="40" cy="100" data-route='${JSON.stringify([[40,100],[88,100]])}' data-off="500"/>`;
+      break;
+    }
+    case 'games': {
+      s += `<rect class="gridline" x="40" y="22" width="240" height="156"/>`;
+      const bl = [[90,62],[230,62],[230,138],[90,138]], go = [[160,40],[160,160],[62,100],[258,100]];
+      bl.forEach(p => s += pl(p[0],p[1],'blue')); go.forEach(p => s += pl(p[0],p[1],'gold'));
+      b += `<circle class="ball" r="4.5" cx="90" cy="62" data-route='${JSON.stringify([...bl, bl[0]])}' data-off="0"/>`;
+      break;
+    }
+    case 'circle': {
+      const pts = [];
+      for(let i = 0; i < 8; i++){ const a = -Math.PI/2 + i*2*Math.PI/8; pts.push([160 + 70*Math.cos(a), 100 + 70*Math.sin(a)]); }
+      pts.forEach(p => s += pl(p[0].toFixed(1), p[1].toFixed(1), 'blue'));
+      b += `<circle class="ball" r="4.5" cx="${pts[0][0].toFixed(1)}" cy="${pts[0][1].toFixed(1)}" data-route='${JSON.stringify([...pts, pts[0]])}' data-off="0"/>`;
+      break;
+    }
+    case 'poles': {
+      [[90,70],[130,130],[170,70],[210,130],[250,70]].forEach(p => s += `<circle class="cone" cx="${p[0]}" cy="${p[1]}" r="3.5"/>`);
+      s += pl(34,100,'blue');
+      b += ball([[34,100],[90,70],[130,130],[170,70],[210,130],[250,70],[290,100]], 0);
+      break;
+    }
+    default: {
+      for(let r = 0; r < 3; r++){ const y = 50 + r*45; s += pl(60,y,'blue')+pl(260,y,'gold'); b += ball([[60,y],[260,y]], r*300); }
+    }
+  }
+  return `<div class="diagram"><svg viewBox="0 0 320 200" role="img" aria-label="Animated station diagram: players move between stations"><rect class="pitch" x="6" y="6" width="308" height="188" rx="10"/>${s}${b}</svg></div>`;
+}
+
+const legendHTML = `<div class="legend"><span><i class="k blue"></i>Players</span><span><i class="k gold"></i>Second team or defenders</span><span><i class="k ball"></i>Ball</span></div>`;
+
+/* One animation loop for every diagram on the page */
+function tick(t){
+  if(!paused){
+    document.querySelectorAll('circle.ball[data-route]').forEach(el => {
+      const pts = el._pts || (el._pts = JSON.parse(el.getAttribute('data-route')));
+      const segs = pts.length - 1;
+      if(segs < 1) return;
+      const total = segs * LEG, cycle = total + PAUSE;
+      const off = +el.getAttribute('data-off') || 0;
+      const p = (t + off) % cycle;
+      let x, y;
+      if(p >= total){ [x, y] = pts[segs]; }
+      else {
+        const i = Math.floor(p / LEG), f = (p - i*LEG) / LEG, a = pts[i], c = pts[i+1];
+        x = a[0] + (c[0]-a[0]) * f; y = a[1] + (c[1]-a[1]) * f;
+      }
+      el.setAttribute('cx', x.toFixed(1)); el.setAttribute('cy', y.toFixed(1));
+    });
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+function applyZoom(){
+  document.querySelectorAll('.diagram svg').forEach(s => s.style.transform = `scale(${zoom})`);
+}
+
+/* ---------- State and routing ---------- */
+
+const state = {
+  view:'drills', drillId:null, sessionId:null, tab:'overview',
+  q:'', tags:new Set(), buildTab:'drill', blocks:[], confirmDel:false
+};
+
+function setHash(v){ try { if(location.hash !== '#' + v) history.replaceState(null, '', '#' + v); } catch(e){} }
+
+function go(view){
+  state.view = view; state.drillId = null; state.sessionId = null; state.tab = 'overview'; state.confirmDel = false;
+  setHash(view); render();
+}
+
+/* ---------- Views ---------- */
+
+function render(){
+  document.querySelectorAll('[data-nav]').forEach(b => b.setAttribute('aria-current', b.dataset.nav === state.view ? 'page' : 'false'));
+  const app = $('#app');
+  if(state.view === 'sessions') app.innerHTML = state.sessionId ? sessionDetail(state.sessionId) : sessionList();
+  else if(state.view === 'drills') app.innerHTML = state.drillId ? drillDetail(state.drillId) : drillList();
+  else app.innerHTML = buildView();
+  applyZoom();
+  if(state.view === 'build') { refreshBlocks(); live(); }
+  window.scrollTo(0, 0);
+}
+
+function sessionList(){
+  const cards = allSessions().map(s => `
+    <button type="button" class="card" data-act="openSession" data-id="${esc(s.id)}">
+      <span class="dname">${esc(s.name)}</span>
+      <span class="meta">${esc(s.age)} · ${totalMin(s)} min · ${s.blocks.length} drills</span>
+      <span class="dsum">${esc(s.space)}</span>
+    </button>`).join('');
+  return `<h1>Session plans</h1>
+    <p class="meta">Tap a session to see each drill in order, with its moving station diagram.</p>
+    <div class="cards" style="margin-top:14px">${cards || '<p class="meta">No sessions yet. Build one on a tablet or computer.</p>'}</div>`;
+}
+
+function sessionDetail(id){
+  const s = allSessions().find(x => x.id === id);
+  if(!s) return sessionList();
+  let t = 0;
+  const rows = s.blocks.map(bk => {
+    const d = drillById(bk.drill);
+    const start = t; t += (+bk.min || 0);
+    if(!d) return '';
+    return `<article class="trow">
+      <div class="time"><strong>${start}</strong><span>to ${t} min</span></div>
+      <div class="card">
+        <div class="meta">${esc(d.sport)} · ${bk.min} min</div>
+        <h3>${esc(d.name)}</h3>
+        ${diagram(d.diagram)}
+        <p class="meta">${esc(d.summary)}</p>
+        <div class="actions"><button type="button" class="btn" data-act="openDrill" data-id="${esc(d.id)}">Open drill</button></div>
+      </div></article>`;
+  }).join('');
+  const notes = s.notes && s.notes.length ? `<div class="card section"><h3>Session notes</h3><ul>${s.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>` : '';
+  const del = s.custom ? deleteButton('deleteSession', s.id) : '';
+  return `<div class="detail-head"><button type="button" class="btn ghost" data-act="back">← All sessions</button></div>
+    <h1>${esc(s.name)}</h1>
+    <p class="meta">${esc(s.age)} · ${totalMin(s)} min · ${esc(s.space)}</p>
+    <div class="stack" style="margin-top:16px">${rows}${notes}</div>${del}`;
+}
+
+function drillList(){
+  const tagsAll = [...new Set(allDrills().flatMap(d => d.tags))].sort();
+  const chips = tagsAll.map(t => `<button type="button" class="chip" aria-pressed="${state.tags.has(t)}" data-act="tag" data-tag="${esc(t)}">${esc(t)}</button>`).join('');
+  return `<section class="hero">
+      <div>
+        <p class="eyebrow">Cuala GAA · U10 Boys</p>
+        <h1>Drill library</h1>
+        <p>Pick a skill, then open a drill for its animated overview, one-pager and full breakdown.</p>
+      </div>
+      <div class="stats">
+        <div><strong>${allDrills().length}</strong><span>drills</span></div>
+        <div><strong>${allSessions().length}</strong><span>sessions</span></div>
+        <div><strong>${SKILLS.length}</strong><span>skills</span></div>
+      </div>
+    </section>
+    <div class="field" style="margin-top:14px"><label for="q">Search drills</label>
+      <input id="q" type="search" value="${esc(state.q)}" placeholder="Try ‘blocking’ or ‘hall’" autocomplete="off"></div>
+    <div class="row" style="margin-bottom:14px">${chips}${state.tags.size ? `<button type="button" class="chip" data-act="clearTags">Clear</button>` : ''}</div>
+    <div id="results" class="cards">${drillCards()}</div>`;
+}
+
+function drillCards(){
+  const q = state.q.trim().toLowerCase();
+  const list = allDrills().filter(d => {
+    const hay = (d.name + ' ' + d.summary + ' ' + d.tags.join(' ')).toLowerCase();
+    if(q && !hay.includes(q)) return false;
+    for(const t of state.tags) if(!d.tags.includes(t)) return false;
+    return true;
+  });
+  if(!list.length) return '<p class="meta">No drills match. Try fewer filters.</p>';
+  return list.map(d => `
+    <button type="button" class="card" data-act="openDrill" data-id="${esc(d.id)}">
+      <span class="dtop"><span class="no">${d.no ? '#' + d.no : 'New'}</span><span class="meta">${esc(d.sport)} · ${durText(d)}</span></span>
+      <span class="dname">${esc(d.name)}</span>
+      <span class="dsum">${esc(d.summary)}</span>
+      <span>${d.tags.map(t => `<span class="chip">${esc(t)}</span>`).join('')}</span>
+    </button>`).join('');
+}
+
+function deleteButton(act, id){
+  return `<div class="actions"><button type="button" class="btn danger" data-act="${act}" data-id="${esc(id)}">${state.confirmDel ? 'Tap again to delete' : 'Delete this'}</button></div>`;
+}
+
+function drillDetail(id){
+  const d = drillById(id);
+  if(!d) return drillList();
+  const tabs = [['overview','Overview'],['onepager','One-pager'],['breakdown','Full breakdown']];
+  const tabBar = `<div class="seg" role="tablist" aria-label="Drill sections">${tabs.map(([k,l]) =>
+    `<button type="button" role="tab" aria-selected="${state.tab === k}" data-act="tab" data-tab="${k}">${l}</button>`).join('')}</div>`;
+  let panel = '';
+  if(state.tab === 'overview'){
+    panel = `${diagram(d.diagram)}${legendHTML}
+      <div class="zoombar">
+        <button type="button" class="btn" data-act="play">${paused ? 'Play' : 'Pause'}</button>
+        <button type="button" class="btn" data-act="zoomOut" aria-label="Zoom out">−</button>
+        <button type="button" class="btn" data-act="zoomIn" aria-label="Zoom in">+</button>
+        <button type="button" class="btn" data-act="zoomReset">Reset</button>
+      </div>
+      <p>${esc(d.summary)}</p>`;
+  } else if(state.tab === 'onepager'){
+    panel = `<div class="card"><h2>${esc(d.name)}</h2><p>${esc(d.summary)}</p>
+      <ul>${d.onePager.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+      <div class="row">${d.tags.map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div></div>`;
+  } else {
+    const bd = d.breakdown || {};
+    const sec = (title, arr) => arr && arr.length ? `<div class="section"><h3>${title}</h3><ul>${arr.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '';
+    panel = `<div class="card"><h2>${esc(d.name)}</h2>
+      ${sec('Set up', bd.setup)}${sec('How it works', bd.how)}${sec('Coaching points', bd.coaching)}${sec('Progressions', bd.progressions)}${sec('To confirm', bd.notes)}
+      ${d.source ? `<p class="meta section">${esc(d.source)}</p>` : ''}</div>`;
+  }
+  const del = d.custom ? deleteButton('deleteDrill', d.id) : '';
+  return `<div class="detail-head"><button type="button" class="btn ghost" data-act="back">← Drill library</button></div>
+    <h1>${esc(d.name)}</h1>
+    <div class="row" style="margin:8px 0 6px">
+      ${d.no ? `<span class="chip">#${d.no}</span>` : ''}
+      <span class="chip">${esc(d.sport)}</span>
+      <span class="chip">${esc(durText(d))}</span>
+      <span class="chip">${esc(d.players)}</span>
+    </div>
+    <p class="meta">${esc(d.space)}</p>
+    <div style="margin-top:14px">${tabBar}</div>
+    <div class="card" style="padding:14px">${panel}</div>${del}`;
+}
+
+/* ---------- Builder (tablets and computers) ---------- */
+
+function buildView(){
+  const dOpts = DIAGRAMS.map(([v,l]) => `<option value="${v}">${esc(l)}</option>`).join('');
+  const skillBtns = SKILLS.map(s => `<button type="button" class="chip" aria-pressed="false" data-act="skill" data-skill="${esc(s)}">${esc(s)}</button>`).join('');
+  return `
+  <div class="phone-note card">
+    <h2>Build on a tablet or computer</h2>
+    <p class="meta">Creating drills and sessions works best on a larger screen. Open this page on a tablet or computer to build. You can still view every session and drill here.</p>
+  </div>
+  <div class="build-wrap" data-live>
+    <h1>Build</h1>
+    <p class="meta">Add a drill to the library, or plan a session from drills you already have.</p>
+    <div class="seg" role="tablist" aria-label="What to build">
+      <button type="button" role="tab" aria-selected="${state.buildTab === 'drill'}" data-act="buildTab" data-tab="drill">New drill</button>
+      <button type="button" role="tab" aria-selected="${state.buildTab === 'session'}" data-act="buildTab" data-tab="session">New session</button>
+    </div>
+
+    <section data-panel="drill" ${state.buildTab === 'drill' ? '' : 'hidden'}>
+      <div class="split">
+        <div>
+          <div class="two">
+            <div class="field"><label for="dName">Drill name</label><input id="dName" placeholder="e.g. Wall Striking"></div>
+            <div class="field"><label for="dSport">Sport</label><select id="dSport"><option>Football</option><option>Hurling</option></select></div>
+            <div class="field"><label for="dDuration">Minutes</label><input id="dDuration" type="number" min="1" value="10"></div>
+            <div class="field"><label for="dPlayers">Players</label><input id="dPlayers" placeholder="e.g. 8 (4v4)"></div>
+            <div class="field"><label for="dAge">Age group</label><input id="dAge" value="U10"></div>
+            <div class="field"><label for="dSpace">Space and kit</label><input id="dSpace" placeholder="e.g. Hall wall, cones"></div>
+          </div>
+          <div class="field"><span class="label">Development skills</span>
+            <div class="row" id="dSkills">${skillBtns}</div>
+            <div class="adder" style="margin-top:8px"><input id="dSkillNew" placeholder="Another skill" style="width:auto;flex:1 1 180px"><button type="button" class="btn" data-act="addSkill">Add skill</button></div>
+          </div>
+          <div class="field"><label for="dSummary">Brief summary</label><textarea id="dSummary" placeholder="One or two positive sentences."></textarea></div>
+          <div class="field"><label for="dPoints">One-pager key points (one per line)</label><textarea id="dPoints"></textarea></div>
+          <div class="field"><label for="dSetup">Set up (one per line)</label><textarea id="dSetup"></textarea></div>
+          <div class="field"><label for="dHow">How it works (one per line)</label><textarea id="dHow"></textarea></div>
+          <div class="field"><label for="dCoach">Coaching points (one per line)</label><textarea id="dCoach"></textarea></div>
+          <div class="field"><label for="dProg">Progressions (one per line)</label><textarea id="dProg"></textarea></div>
+          <div class="field"><label for="dNotes">To confirm (one per line)</label><textarea id="dNotes"></textarea></div>
+          <div class="field"><label for="dDiagram">Overview diagram</label><select id="dDiagram">${dOpts}</select></div>
+          <div id="dWarn"></div>
+          <div class="actions"><button type="button" class="btn primary" data-act="saveDrill">Save drill</button><span id="dErr" class="err"></span></div>
+        </div>
+        <div><h3>Preview</h3><div id="dPreview" class="card"></div></div>
+      </div>
+    </section>
+
+    <section data-panel="session" ${state.buildTab === 'session' ? '' : 'hidden'}>
+      <div class="split">
+        <div>
+          <div class="two">
+            <div class="field"><label for="sName">Session name</label><input id="sName" placeholder="e.g. Hall Session · Hurling & Football"></div>
+            <div class="field"><label for="sAge">Age group</label><input id="sAge" value="U10"></div>
+            <div class="field"><label for="sSpace">Space</label><input id="sSpace" placeholder="e.g. Enclosed hall, up to 24 boys"></div>
+            <div class="field"><label for="sNotes">Session notes (one per line)</label><textarea id="sNotes"></textarea></div>
+          </div>
+          <h3 style="margin-top:6px">Drills in order</h3>
+          <div class="adder">
+            <select id="sPick" aria-label="Choose a drill">${allDrills().slice().sort((a,b)=>a.name.localeCompare(b.name)).map(d => `<option value="${esc(d.id)}">${esc(d.name)} (${esc(d.sport)})</option>`).join('')}</select>
+            <input id="sMin" type="number" min="1" value="10" aria-label="Minutes">
+            <button type="button" class="btn" data-act="blockAdd">Add drill</button>
+          </div>
+          <ol id="blocks" style="padding:0;list-style:none"></ol>
+          <div class="actions"><button type="button" class="btn primary" data-act="saveSession">Save session</button><span id="sErr" class="err"></span></div>
+        </div>
+        <div><h3>Timeline preview</h3><div id="sPreview" class="card"></div></div>
+      </div>
+    </section>
+
+    <section class="card transfer" style="margin-top:28px">
+      <h3>Your saved drills and sessions</h3>
+      <p class="meta">Anything you add is saved in this browser${storageOK ? '' : ' (saving is not available here, so copy the text below to keep it)'}. To keep a copy or move it to another device, copy the text below and import it there.</p>
+      <textarea id="exportBox" readonly aria-label="Export text">${esc(exportText())}</textarea>
+      <div class="actions"><button type="button" class="btn" data-act="copyExport">Copy</button><span id="copyMsg" class="meta"></span></div>
+      <label for="importBox" style="margin-top:8px">Import</label>
+      <textarea id="importBox" placeholder="Paste copied text here"></textarea>
+      <div class="actions"><button type="button" class="btn" data-act="importJson">Import</button><span id="impMsg" class="err"></span></div>
+    </section>
+  </div>`;
+}
+
+function exportText(){
+  return JSON.stringify({drills: store.drills, sessions: store.sessions});
+}
+
+function readDrill(){
+  const v = id => (document.getElementById(id)?.value ?? '');
+  return {
+    name: v('dName').trim(), sport: v('dSport'), duration: +v('dDuration') || null,
+    players: v('dPlayers').trim(), age: v('dAge').trim(), space: v('dSpace').trim(),
+    tags: [...document.querySelectorAll('#dSkills [aria-pressed=true]')].map(b => b.dataset.skill),
+    summary: ensureStop(v('dSummary')), diagram: v('dDiagram'),
+    onePager: lines(v('dPoints')),
+    breakdown: { setup: lines(v('dSetup')), how: lines(v('dHow')), coaching: lines(v('dCoach')), progressions: lines(v('dProg')), notes: lines(v('dNotes')) }
+  };
+}
+
+function warnHTML(d){
+  const texts = [d.summary, ...d.onePager, ...d.breakdown.setup, ...d.breakdown.how, ...d.breakdown.coaching, ...d.breakdown.progressions];
+  const hits = texts.filter(t => NEG.test(t));
+  if(!hits.length) return '';
+  return `<div class="warn"><strong>Try positive wording.</strong> Reword these so they say what to do:<ul>${hits.map(h => `<li>${esc(h)}</li>`).join('')}</ul></div>`;
+}
+
+function previewHTML(d){
+  return `<div class="meta">${esc(d.sport)} · ${d.duration ? d.duration + ' min' : 'Duration set by coach'}${d.players ? ' · ' + esc(d.players) : ''}</div>
+    <h3>${esc(d.name) || 'Your drill name'}</h3>
+    ${diagram(d.diagram)}${legendHTML}
+    <p>${esc(d.summary)}</p>
+    ${d.onePager.length ? `<ul>${d.onePager.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+    <div class="row">${d.tags.map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div>`;
+}
+
+function live(){
+  if(state.view !== 'build') return;
+  if(state.buildTab === 'drill'){
+    const d = readDrill();
+    const w = $('#dWarn'), p = $('#dPreview');
+    if(w) w.innerHTML = warnHTML(d);
+    if(p) p.innerHTML = previewHTML(d);
+    applyZoom();
+  } else {
+    const p = $('#sPreview');
+    if(p) p.innerHTML = timelinePreview();
+  }
+}
+
+function timelinePreview(){
+  const name = ($('#sName')?.value || '').trim() || 'Your session';
+  let t = 0;
+  const rows = state.blocks.map(bk => {
+    const d = drillById(bk.drill); const start = t; t += (+bk.min || 0);
+    return `<div class="preview-line"><b>${start}–${t}</b><div><strong>${esc(d ? d.name : 'Drill')}</strong><div class="meta">${esc(d ? d.sport : '')} · ${bk.min} min</div></div></div>`;
+  }).join('');
+  return `<h3>${esc(name)}</h3><p class="meta">${t} min · ${state.blocks.length} drills</p>${rows || '<p class="meta">Add a drill to see the timeline.</p>'}`;
+}
+
+function refreshBlocks(){
+  const el = $('#blocks'); if(!el) return;
+  el.innerHTML = state.blocks.map((bk, i) => {
+    const d = drillById(bk.drill);
+    return `<li class="brow">
+      <span class="minutes">${esc(bk.min)} min</span>
+      <span><strong>${esc(d ? d.name : 'Drill')}</strong><br><span class="meta">${esc(d ? d.sport : '')}</span></span>
+      <div class="btns">
+        <button type="button" class="btn" data-act="blockUp" data-i="${i}" ${i === 0 ? 'disabled' : ''}>Move up</button>
+        <button type="button" class="btn" data-act="blockDown" data-i="${i}" ${i === state.blocks.length - 1 ? 'disabled' : ''}>Move down</button>
+        <button type="button" class="btn danger" data-act="blockRemove" data-i="${i}">Remove</button>
+      </div></li>`;
+  }).join('');
+}
+
+function refreshCopyMsg(msg, id = 'copyMsg'){ const el = document.getElementById(id); if(el) el.textContent = msg; }
+
+/* ---------- Actions ---------- */
+
+const acts = {
+  nav(el){ go(el.dataset.nav); },
+  openDrill(el){ state.view = 'drills'; state.drillId = el.dataset.id; state.tab = 'overview'; state.confirmDel = false; render(); setHash('drills'); },
+  openSession(el){ state.view = 'sessions'; state.sessionId = el.dataset.id; setHash('sessions'); render(); },
+  back(){
+    if(state.drillId){ state.drillId = null; }
+    else if(state.sessionId){ state.sessionId = null; }
+    state.confirmDel = false; render();
+  },
+  tab(el){ state.tab = el.dataset.tab; render(); },
+  tag(el){ const t = el.dataset.tag; state.tags.has(t) ? state.tags.delete(t) : state.tags.add(t); render(); },
+  clearTags(){ state.tags.clear(); render(); },
+  play(){ paused = !paused; render(); },
+  zoomIn(){ zoom = Math.min(2.5, +(zoom + 0.25).toFixed(2)); applyZoom(); },
+  zoomOut(){ zoom = Math.max(1, +(zoom - 0.25).toFixed(2)); applyZoom(); },
+  zoomReset(){ zoom = 1; applyZoom(); },
+  buildTab(el){
+    state.buildTab = el.dataset.tab;
+    document.querySelectorAll('[data-panel]').forEach(p => p.hidden = p.dataset.panel !== state.buildTab);
+    document.querySelectorAll('[data-act=buildTab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === state.buildTab));
+    live();
+  },
+  skill(el){ el.setAttribute('aria-pressed', el.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); live(); },
+  addSkill(){
+    const inp = $('#dSkillNew'); const name = (inp.value || '').trim(); if(!name) return;
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'chip'; btn.setAttribute('aria-pressed', 'true');
+    btn.dataset.act = 'skill'; btn.dataset.skill = name; btn.textContent = name;
+    $('#dSkills').appendChild(btn); inp.value = ''; live();
+  },
+  saveDrill(){
+    const d = readDrill();
+    const err = $('#dErr');
+    if(!d.name){ err.textContent = 'Give the drill a name.'; return; }
+    if(!d.tags.length){ err.textContent = 'Pick at least one development skill.'; return; }
+    const id = slug(d.name) + '-' + Date.now().toString(36).slice(-4);
+    const drill = {
+      id, no:null, name:d.name, sport:d.sport, duration:d.duration, players:d.players || 'Set by coach',
+      space:d.space || 'Set by coach', tags:d.tags, diagram:d.diagram, summary:d.summary || '',
+      onePager:d.onePager, breakdown:d.breakdown, custom:true, age:d.age
+    };
+    store.drills.push(drill);
+    if(!saveStore()){ err.textContent = 'Could not save in this browser. Copy the text in the box below to keep it.'; }
+    else { err.textContent = ''; }
+    state.view = 'drills'; state.drillId = id; state.tab = 'overview';
+    setHash('drills'); render();
+  },
+  deleteDrill(el){
+    if(!state.confirmDel){ state.confirmDel = true; render(); return; }
+    store.drills = store.drills.filter(x => x.id !== el.dataset.id);
+    saveStore(); state.drillId = null; state.confirmDel = false; render();
+  },
+  blockAdd(){
+    const pick = $('#sPick').value; const min = +$('#sMin').value || 10;
+    state.blocks.push({drill: pick, min});
+    refreshBlocks(); live();
+  },
+  blockUp(el){ const i = +el.dataset.i; [state.blocks[i-1], state.blocks[i]] = [state.blocks[i], state.blocks[i-1]]; refreshBlocks(); live(); },
+  blockDown(el){ const i = +el.dataset.i; [state.blocks[i+1], state.blocks[i]] = [state.blocks[i], state.blocks[i+1]]; refreshBlocks(); live(); },
+  blockRemove(el){ state.blocks.splice(+el.dataset.i, 1); refreshBlocks(); live(); },
+  saveSession(){
+    const err = $('#sErr');
+    const name = ($('#sName').value || '').trim();
+    if(!name){ err.textContent = 'Give the session a name.'; return; }
+    if(!state.blocks.length){ err.textContent = 'Add at least one drill.'; return; }
+    const id = slug(name) + '-' + Date.now().toString(36).slice(-4);
+    store.sessions.push({
+      id, name, age: ($('#sAge').value || 'U10').trim(), space: ($('#sSpace').value || '').trim() || 'Set by coach',
+      blocks: state.blocks.slice(), notes: lines($('#sNotes').value), custom: true
+    });
+    if(!saveStore()){ err.textContent = 'Could not save in this browser. Copy the text in the box below to keep it.'; return; }
+    state.blocks = []; state.view = 'sessions'; state.sessionId = id; setHash('sessions'); render();
+  },
+  deleteSession(el){
+    if(!state.confirmDel){ state.confirmDel = true; render(); return; }
+    store.sessions = store.sessions.filter(x => x.id !== el.dataset.id);
+    saveStore(); state.sessionId = null; state.confirmDel = false; render();
+  },
+  async copyExport(){
+    const box = $('#exportBox');
+    try { await navigator.clipboard.writeText(box.value); refreshCopyMsg('Copied.'); }
+    catch(e){ box.select(); refreshCopyMsg('Press Ctrl+C or Cmd+C to copy.'); }
+  },
+  importJson(){
+    const txt = ($('#importBox').value || '').trim();
+    const msg = document.getElementById('impMsg');
+    let data;
+    try { data = JSON.parse(txt); } catch(e){ msg.textContent = 'That text is not in the right form. Paste the full copied text.'; return; }
+    if(!data || !Array.isArray(data.drills) && !Array.isArray(data.sessions)){ msg.textContent = 'Nothing to import was found.'; return; }
+    if(Array.isArray(data.drills)) store.drills = byId([...store.drills, ...data.drills]);
+    if(Array.isArray(data.sessions)) store.sessions = byId([...store.sessions, ...data.sessions]);
+    saveStore(); msg.className = 'ok'; msg.textContent = 'Imported.'; render();
+  }
+};
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if(!el || el.disabled) return;
+  const f = acts[el.dataset.act];
+  if(f){ e.preventDefault(); f(el); }
+});
+
+document.addEventListener('input', e => {
+  if(e.target.id === 'q'){
+    state.q = e.target.value;
+    const r = document.getElementById('results'); if(r) r.innerHTML = drillCards();
+    return;
+  }
+  if(e.target.closest('[data-live]')) live();
+});
+document.addEventListener('change', e => {
+  if(e.target.closest('[data-live]')) live();
+});
+
+window.addEventListener('hashchange', () => {
+  const h = location.hash.slice(1);
+  if(['sessions','drills','build'].includes(h) && h !== state.view){ go(h); }
+});
+
+/* ---------- Start ---------- */
+(function start(){
+  const h = location.hash.slice(1);
+  if(['sessions','drills','build'].includes(h)) state.view = h;
+  else if(!h) state.view = 'drills';
+  try {
+    const d = JSON.parse(document.getElementById('libdata').textContent);
+    EXTRA_DRILLS = d.drills || [];
+    EXTRA_SESSIONS = d.sessions || [];
+  } catch(e) {}
+  render();
+})();
+</script>
+</body>
+</html>
